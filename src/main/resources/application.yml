@@ -1,0 +1,21 @@
+spring:
+  main:
+    web-application-type: none
+    banner-mode: "off"
+  datasource:
+    url: ${CORTE_DB_URL}
+    username: ${CORTE_DB_USUARIO}
+    password: ${CORTE_DB_CLAVE}
+    hikari:
+      maximum-pool-size: 4
+      connection-timeout: 10000
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: never
+      # El turno ya impide dos cierres a la vez; en Oracle, el nivel por omisión falla sin necesidad.
+      isolation-level-for-create: read_committed
+logging:
+  level:
+    root: warn

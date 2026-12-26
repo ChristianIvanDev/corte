@@ -1,0 +1,7 @@
+target/
+.datos/
+node_modules/
+pagina/dist/
+test-results/
+salida/
+*.log
