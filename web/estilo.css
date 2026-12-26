@@ -1,0 +1,88 @@
+@font-face { font-family: 'Besley'; src: url('besley.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Instrument Sans'; src: url('instrument-sans.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+/* Un libro de contabilidad: papel verde, tinta oscura y números rojos cuando algo salió mal. */
+:root {
+  --fondo: #dcead9; --superficie: #f6fbf3; --tinta: #10291b; --tenue: #3f5a49; --raya: #a3bfa6;
+  --pago: #1c6b45; --rojo: #b3121d; --sobre-rojo: #fff; --boton: #10291b; --sobre-boton: #f6fbf3; --foco: #0b5cad;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0d1c14; --superficie: #16291e; --tinta: #e8f3e7; --tenue: #a9c2af; --raya: #41604d;
+    --pago: #5cc48d; --rojo: #ff7b7b; --sobre-rojo: #2a0305; --boton: #e8f3e7; --sobre-boton: #10291b; --foco: #8fcbff;
+  }
+}
+/* Sin luz: queda el botón, que es lo único que sirve. */
+body.apagado {
+  --fondo: #050807; --superficie: #0b110e; --tinta: #c3cec6; --tenue: #8d9b92; --raya: #2a3630;
+  --pago: #38614c; --rojo: #a63d42; --sobre-rojo: #fff; --boton: #ffd75e; --sobre-boton: #201800; --foco: #8fcbff;
+}
+* { box-sizing: border-box; margin: 0; }
+html { color-scheme: light dark; -webkit-text-size-adjust: 100%; }
+body { background: var(--fondo); color: var(--tinta); font: 400 1.125rem/1.55 'Instrument Sans', system-ui, sans-serif; }
+h1, h2 { font-family: 'Besley', Georgia, serif; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: clamp(2.3rem, 1.3rem + 4.2vw, 4.4rem); font-weight: 800; }
+h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 700; }
+a { color: inherit; text-underline-offset: 0.2em; }
+ul, ol, dl, dd { margin: 0; padding: 0; }
+button { font: inherit; font-weight: 700; min-height: 48px; padding: 0.5rem 1.1rem; border: 0; border-radius: 0.5rem; color: var(--tinta); cursor: pointer; touch-action: manipulation; }
+button.principal { background: var(--boton); color: var(--sobre-boton); }
+button:disabled { opacity: 1; background: var(--raya); color: var(--tinta); cursor: not-allowed; }
+button.enlace { min-height: 44px; padding: 0 0.25rem; background: none; font-weight: 500; text-decoration: underline; text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+
+.barra, main, footer { width: min(100% - 2rem, 84rem); margin-inline: auto; }
+.barra { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 0.9rem; }
+.barra a { display: inline-flex; align-items: center; min-height: 44px; }
+.marca { gap: 0.6rem; font: 800 1.4rem 'Besley', Georgia, serif; text-decoration: none; }
+.inicio { padding-block: clamp(0.75rem, 3vw, 2.25rem) clamp(1rem, 2.5vw, 1.75rem); }
+.inicio p { max-width: 62ch; margin-top: 0.9rem; font-size: 1.2rem; }
+
+.mando { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; gap: 0.75rem 1.5rem; padding-block: 0.75rem; background: var(--fondo); }
+#boton { flex: none; min-width: 13.5rem; min-height: 64px; font-size: 1.3rem; }
+#boton:active { transform: scale(0.98); }
+#estado { font-size: 1.15rem; font-weight: 500; text-wrap: pretty; }
+
+#programas { display: grid; gap: 1rem; margin-top: 0.5rem; }
+.programa { min-width: 0; padding: clamp(1rem, 2vw, 1.6rem); border-radius: 0.75rem; background: var(--superficie); }
+.que { margin-top: 0.4rem; color: var(--tenue); }
+.lista { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; margin-top: 1rem; }
+i[data-v] { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--raya); border-radius: 2px; font: 700 clamp(0.6rem, 0.4rem + 0.5vw, 0.85rem)/1 'Instrument Sans', sans-serif; }
+i[data-v='s'] { border-color: var(--pago); background: repeating-linear-gradient(45deg, var(--pago) 0 2px, transparent 2px 5px); }
+i[data-v='1'] { border-color: var(--pago); background: var(--pago); }
+i[data-v='2'] { border-color: var(--rojo); background: var(--rojo); color: var(--sobre-rojo); }
+.programa dl { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-variant-numeric: tabular-nums; }
+.programa dt { color: var(--tenue); }
+.programa dd { font-size: 1.45rem; font-weight: 700; line-height: 1.2; }
+.programa dl > :last-child { text-align: right; }
+.mal dl > :last-child dd, .mal .fallo { color: var(--rojo); }
+.fallo { min-height: 1.55em; margin-top: 0.5rem; font-weight: 700; }
+.apagado .mal dl > :last-child dd, .apagado .mal .fallo { color: #f08a8e; }
+.claves { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-top: 1rem; list-style: none; }
+.claves li { display: flex; align-items: center; gap: 0.5rem; }
+.claves i { width: 1.25rem; }
+
+.texto { max-width: 68ch; margin-top: clamp(2.25rem, 5vw, 3.75rem); }
+.texto p { margin-top: 0.75rem; font-size: 1.2rem; }
+.pruebas { display: grid; gap: 0.75rem; margin-top: 1rem; padding-left: 1.4rem; font-size: 1.2rem; }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1.5rem; margin-top: 2rem; padding-block: 2rem; color: var(--tenue); }
+dialog { margin: auto; width: min(100% - 2rem, 38rem); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--raya); border-radius: 0.75rem; background: var(--superficie); color: var(--tinta); }
+dialog::backdrop { background: rgb(5 12 8 / 0.75); }
+dialog ul { display: grid; gap: 0.7rem; margin-block: 1rem; padding-left: 1.1rem; }
+.acepto { display: flex; gap: 0.7rem; align-items: center; min-height: 44px; margin-bottom: 1rem; font-weight: 600; }
+.acepto input { width: 1.4rem; height: 1.4rem; flex: none; accent-color: var(--pago); }
+#continuar { width: 100%; }
+noscript { display: block; padding: 1rem; text-align: center; }
+@media (min-width: 60rem) { #programas { grid-template-columns: repeat(3, minmax(0, 1fr)); } .que { min-height: 3.1em; } }
+/* En el teléfono el botón queda a la mano y los tres programas se ven casi completos. */
+@media (max-width: 59.99rem) {
+  .lista { grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 1px; }
+  .mando { flex-direction: column; align-items: stretch; }
+  #estado { min-height: 3.1em; font-size: 1.05rem; }
+  .claves { display: grid; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body, .programa, .mando, button.principal { transition: background-color 180ms ease, color 180ms ease; }
+  #boton { transition: background-color 180ms ease, color 180ms ease, transform 120ms ease; }
+}
+@media (forced-colors: active) { i[data-v] { forced-color-adjust: none; } }

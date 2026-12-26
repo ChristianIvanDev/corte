@@ -3,6 +3,10 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      solo:
+        description: Prueba con Oracle que se quiere correr sola
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -16,4 +20,6 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      - run: mvn -B -ntp verify
+      - run: mvn -B -ntp verify "-Dit.test=$SOLO"
+        env:
+          SOLO: ${{ inputs.solo || 'CierreIT' }}

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Corte: se va la luz a medio cierre y nadie cobra dos veces</title>
+<meta name="description" content="Tres programas pagan la misma lista. Córtales la luz y mira cuál paga dos veces.">
+<meta property="og:title" content="Corte: se va la luz a medio cierre y nadie cobra dos veces">
+<meta property="og:description" content="Tres programas pagan la misma lista. Córtales la luz y mira cuál paga dos veces.">
+<meta property="og:image" content="https://christianivandev.github.io/corte/og.png">
+<meta property="og:url" content="https://christianivandev.github.io/corte/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="barra">
+  <a class="marca" href="./"><img src="favicon.svg" alt="" width="36" height="36">Corte</a>
+  <a href="https://github.com/ChristianIvanDev/corte">Ver el código</a>
+</header>
+
+<main>
+  <section class="inicio">
+    <h1>Córtale la luz al banco</h1>
+    <p>Cada noche, un banco paga una lista larga. Aquí hay tres programas con la misma lista de 240 pagos. Déjalos sin luz a la mitad, enciéndelos y mira cuál paga dos veces.</p>
+  </section>
+
+  <section id="mesa" aria-label="Los tres programas">
+    <div class="mando">
+      <button type="button" id="boton" class="principal">Empezar a pagar</button>
+      <p id="estado" role="status">Puedes cortar la luz las veces que quieras.</p>
+    </div>
+    <div id="programas"></div>
+    <ul class="claves" aria-label="Qué significa cada cuadro">
+      <li><i data-v="0"></i>Falta pagar</li>
+      <li><i data-v="s"></i>En proceso, sin guardar</li>
+      <li><i data-v="1"></i>Pagado</li>
+      <li><i data-v="2">2</i>Pagado más de una vez, y cuántas</li>
+    </ul>
+  </section>
+
+  <section class="texto" aria-labelledby="titulo-como">
+    <h2 id="titulo-como">Una sola diferencia</h2>
+    <p>Los tres hacen los mismos pagos en el mismo orden. Corte junta 20 y guarda esos pagos y la nota «ya voy aquí» en una misma operación de la base de datos: o quedan las dos cosas, o no queda ninguna. Si se va la luz, el lote a medias desaparece y se hace completo después.</p>
+  </section>
+
+  <section class="texto" aria-labelledby="titulo-real">
+    <h2 id="titulo-real">El programa de verdad</h2>
+    <p>Lo que ves arriba es una simulación en tu navegador. El programa está hecho en Java con Spring Batch, y mueve el dinero dentro de Oracle. Antes de aceptar cada cambio se prueba así:</p>
+    <ol class="pruebas">
+      <li><strong>Se cierra de golpe.</strong> Paga 20,000 movimientos mientras otro programa lo mata una y otra vez en momentos al azar.</li>
+      <li><strong>Pierde la base.</strong> Oracle le corta todas las conexiones a la mitad.</li>
+      <li><strong>Se compara.</strong> Cada pago y cada saldo deben coincidir con un cálculo hecho aparte, sin cortes.</li>
+    </ol>
+    <p>Si al final sobra o falta un centavo, el día no se cierra y el programa avisa a una persona.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Hecho por <a href="https://christianivandev.github.io/">Christian Ivan Espinoza Gaytan</a>.</p>
+  <button type="button" id="ver-descargo" class="enlace">Condiciones de uso</button>
+</footer>
+
+<dialog id="descargo" aria-labelledby="descargo-titulo">
+  <h2 id="descargo-titulo">Antes de usar Corte</h2>
+  <ul>
+    <li>Es una <strong>demostración</strong>. El banco, las cuentas y los pagos son inventados.</li>
+    <li>Los datos y los resultados pueden no coincidir con los de un banco real. No es asesoría financiera ni contable.</li>
+    <li>Todo corre en tu navegador. Nada de lo que hagas aquí sale de él.</li>
+    <li>Se ofrece sin garantía. No lo uses para mover dinero real sin una revisión propia: quien lo usa responde por el resultado.</li>
+  </ul>
+  <label class="acepto"><input type="checkbox" id="acepto"> Entiendo que es una demostración y acepto las condiciones</label>
+  <button type="button" id="continuar" class="principal" disabled>Aceptar y continuar</button>
+</dialog>
+<noscript>Corte necesita JavaScript para mostrar la simulación.</noscript>
+</body>
+</html>

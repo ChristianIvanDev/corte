@@ -44,7 +44,7 @@ class CierreIT {
     void usuarioNuevo() {
         usuario = "PRUEBA" + ++siguiente;
         sistema.execute("CREATE USER " + usuario + " IDENTIFIED BY \"" + ORACLE.getPassword() + "\" DEFAULT TABLESPACE users QUOTA UNLIMITED ON users");
-        sistema.execute("GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE PROCEDURE TO " + usuario);
+        sistema.execute("GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE PROCEDURE, CREATE TRIGGER TO " + usuario);
         db = conectar(usuario);
     }
 
@@ -174,14 +174,15 @@ class CierreIT {
             int antes = i == 0 ? 0 : contar("asientos");
             Process p = lanzar(bitacora, orden);
             while (p.isAlive() && contar("asientos") == antes) Thread.sleep(5);
-            for (var s : sistema.queryForList("SELECT sid || ',' || serial# FROM v$session WHERE username = ? AND program = 'JDBC Thin Client' AND machine IS NOT NULL", String.class, usuario)) {
+            for (var s : sistema.queryForList("SELECT sid || ',' || serial# FROM v$session WHERE username = ?", String.class, usuario)) {
                 try {
                     sistema.execute("ALTER SYSTEM KILL SESSION '" + s + "' IMMEDIATE");
                 } catch (org.springframework.dao.DataAccessException e) {
-                    // La sesión ya se había ido.
+                    System.out.println("Al tirar la sesión " + s + ": " + e.getMessage()); // Quizá ya se había ido.
                 }
             }
             assertThat(p.waitFor(60, TimeUnit.SECONDS)).isTrue();
+            System.out.println("Sin base: salió con " + p.exitValue() + ". " + Files.readString(bitacora).lines().findFirst().orElse(""));
             if (p.exitValue() == 0) break;
             assertThat(p.exitValue()).as(Files.readString(bitacora)).isEqualTo(1);
             cortes++;
@@ -202,7 +203,7 @@ class CierreIT {
             otra.setAutoCommit(false);
             otra.createStatement().executeQuery("SELECT id FROM turno FOR UPDATE").next();
             Salida s = correr(orden);
-            assertThat(s.codigo()).isEqualTo(2);
+            assertThat(s.codigo()).as(s.texto()).isEqualTo(2);
             assertThat(s.texto()).contains("Ya hay otro cierre en marcha");
             assertThat(contar("pagos")).isZero();
             otra.rollback();
@@ -227,16 +228,16 @@ class CierreIT {
 
         Files.delete(carpeta.resolve("salida"));
         s = correr(cerrar("2026-05-02", otro, 10));
-        assertThat(s.codigo()).isEqualTo(2);
+        assertThat(s.codigo()).as(s.texto()).isEqualTo(2);
         assertThat(s.texto()).contains("El archivo cambió");
 
         assertThat(correr(cerrar("2026-05-02", bueno, 10)).codigo()).isZero();
         assertThat(reportes()).isEqualTo(modelo.cerrar("2026-05-02", pagos));
         s = correr(cerrar("2026-05-02", bueno, 10));
-        assertThat(s.codigo()).isEqualTo(2);
+        assertThat(s.codigo()).as(s.texto()).isEqualTo(2);
         assertThat(s.texto()).contains("ya está cerrado");
         s = correr(cerrar("2026-05-01", otro, 10));
-        assertThat(s.codigo()).isEqualTo(2);
+        assertThat(s.codigo()).as(s.texto()).isEqualTo(2);
         assertThat(s.texto()).contains("Ya se cerró un día posterior: 2026-05-02");
         revisarBase(modelo);
     }
@@ -255,7 +256,7 @@ class CierreIT {
         assertThat(carpeta.resolve("salida")).doesNotExist();
 
         s = correr(cerrar("2026-06-02", archivo("otro.csv", pagos), 10));
-        assertThat(s.codigo()).isEqualTo(2);
+        assertThat(s.codigo()).as(s.texto()).isEqualTo(2);
         assertThat(s.texto()).contains("Falta terminar el cierre del 2026-06-01");
 
         db.update("UPDATE cuentas SET saldo = saldo - 1 WHERE id = 7");
@@ -266,7 +267,7 @@ class CierreIT {
 
     @Test
     void explicaComoUsarse() throws Exception {
-        assertThat(correr()).satisfies(s -> { assertThat(s.codigo()).isEqualTo(2); assertThat(s.texto()).contains("Uso:"); });
+        assertThat(correr()).satisfies(s -> { assertThat(s.codigo()).as(s.texto()).isEqualTo(2); assertThat(s.texto()).contains("Uso:"); });
         assertThat(correr("cerrar", "--fecha=ayer", "--archivo=x").texto()).contains("La fecha va como");
         assertThat(correr("cerrar", "--fecha=2026-01-01", "--archivo=x", "--lote=0").texto()).contains("--lote va de 1 a 10000");
         assertThat(correr("cerrar", "--fecha=2026-01-01").texto()).contains("Falta --archivo");
