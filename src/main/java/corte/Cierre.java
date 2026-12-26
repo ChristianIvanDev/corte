@@ -11,11 +11,13 @@ import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.job.parameters.JobParameters;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.launch.JobInstanceAlreadyCompleteException;
 import org.springframework.batch.core.launch.JobOperator;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
+import org.springframework.batch.core.step.StepExecution;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.infrastructure.item.ItemWriter;
 import org.springframework.batch.infrastructure.item.file.FlatFileItemReader;
@@ -27,8 +29,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
- * El cierre de un día, en seis pasos. Cada lote y la nota de «hasta aquí voy» se guardan en la misma transacción:
- * o quedan los dos o no queda ninguno. Por eso se puede cortar en cualquier momento y volver a empezar.
+ * El cierre de un día, en cinco pasos. Cada lote de pagos y la nota de que ya se hicieron se guardan en la misma transacción:
+ * o quedan las dos cosas o no queda ninguna. Por eso se puede cortar en cualquier momento y volver a empezar.
  */
 @Component
 class Cierre {
@@ -54,8 +56,8 @@ class Cierre {
     /** Hace el cierre completo o sigue donde se quedó. */
     void correr(LocalDate fecha, Path archivo, Path salida, int lote) throws Exception {
         try (var turno = Turno.tomar(datos, ESPERA_TURNO)) {
-            retomar();
             var parametros = new JobParametersBuilder().addString("fecha", fecha.toString()).toJobParameters();
+            retomar(parametros);
             JobExecution vuelta;
             try {
                 vuelta = operador.start(trabajo(fecha, archivo, salida, lote), parametros);
@@ -69,9 +71,21 @@ class Cierre {
     /**
      * Un proceso que muere de golpe no alcanza a anotar que falló: queda «en marcha» para siempre y Spring Batch
      * no deja repetirlo. Como aquí ya tenemos el turno, sabemos que está muerto.
+     * Si la conexión se perdió justo al guardar, lo deja como «desconocido» y tampoco deja repetirlo. Pero no hay nada
+     * que averiguar: lo que se guardó está en las tablas, y de ahí se sigue.
      */
-    private void retomar() {
+    private void retomar(JobParameters parametros) {
         for (JobExecution e : notas.findRunningJobExecutions(NOMBRE)) operador.recover(e);
+        JobExecution ultima = notas.getLastJobExecution(NOMBRE, parametros);
+        if (ultima == null) return;
+        for (StepExecution paso : ultima.getStepExecutions()) {
+            if (paso.getStatus() != BatchStatus.UNKNOWN) continue;
+            paso.setStatus(BatchStatus.FAILED);
+            notas.update(paso);
+        }
+        if (ultima.getStatus() != BatchStatus.UNKNOWN) return;
+        ultima.setStatus(BatchStatus.FAILED);
+        notas.update(ultima);
     }
 
     private Job trabajo(LocalDate fecha, Path archivo, Path salida, int lote) {
@@ -87,15 +101,17 @@ class Cierre {
     /** Se repite en cada intento: así se nota si cambiaron el archivo a medio cierre. */
     private Step abrir(LocalDate fecha, Path archivo) {
         return new StepBuilder("abrir", notas).tasklet((paso, contexto) -> {
-            db.update("CALL cierre.abrir(?, ?)", Date.valueOf(fecha), Archivo.revisar(archivo));
+            var a = Archivo.revisar(archivo);
+            db.update("CALL cierre.abrir(?, ?, ?, ?)", Date.valueOf(fecha), a.huella(), a.pagos(), a.centavos());
             return RepeatStatus.FINISHED;
         }, tx).allowStartIfComplete(true).build();
     }
 
     private Step cargar(LocalDate fecha, Path archivo) {
-        // Recuerda en qué renglón va. El total ya se revisó y aquí no hace falta.
+        // Los lotes entran completos y en orden: el último renglón guardado dice hasta dónde va. No hay otra nota que pueda contradecirlo.
+        int cargados = db.queryForObject("SELECT NVL(MAX(renglon), 0) FROM pagos WHERE fecha = ?", Integer.class, Date.valueOf(fecha));
         FlatFileItemReader<Object> lector = new FlatFileItemReaderBuilder<Object>()
-                .name("pagos").resource(new FileSystemResource(archivo)).encoding("UTF-8").linesToSkip(1).comments()
+                .saveState(false).resource(new FileSystemResource(archivo)).encoding("UTF-8").linesToSkip(1).comments()
                 .lineMapper((texto, renglon) -> Archivo.esTotal(texto) ? texto : Pago.leer(texto, renglon)).build();
         ItemWriter<Pago> escritor = pagos -> {
             List<Object[]> filas = pagos.getItems().stream()
@@ -103,7 +119,7 @@ class Cierre {
             db.batchUpdate("INSERT INTO pagos (fecha, renglon, folio, origen, destino, centavos) VALUES (?, ?, ?, ?, ?, ?)", filas);
         };
         return new StepBuilder("cargar", notas).<Object, Pago>chunk(CARGA).transactionManager(tx)
-                .reader(lector).processor(x -> x instanceof Pago p ? p : null).writer(escritor).build();
+                .reader(lector).processor(x -> x instanceof Pago p && p.renglon() > cargados ? p : null).writer(escritor).build();
     }
 
     /** Cada vuelta es un lote y una transacción. */

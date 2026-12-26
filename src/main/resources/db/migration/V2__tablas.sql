@@ -7,7 +7,9 @@ CREATE TABLE cuentas (
 
 CREATE TABLE cierres (
   fecha  DATE PRIMARY KEY CHECK (fecha = TRUNC(fecha)),
-  huella CHAR(64) NOT NULL,
+  huella   CHAR(64) NOT NULL,
+  pagos    NUMBER(9)  NOT NULL,
+  centavos NUMBER(18) NOT NULL,
   estado VARCHAR2(8) DEFAULT 'ABIERTO' NOT NULL CHECK (estado IN ('ABIERTO', 'CERRADO')),
   inicio TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
   fin    TIMESTAMP

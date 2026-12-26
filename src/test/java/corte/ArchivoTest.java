@@ -34,9 +34,11 @@ class ArchivoTest {
     @Test
     void aceptaUnArchivoCompletoYSuHuellaNoDependeDeWindows() throws Exception {
         String texto = "folio,origen,destino,centavos\nF-1,1,2,100\nF-2,2,1,50\nTOTAL,2,150\n";
-        String huella = Archivo.revisar(archivo(texto));
-        assertThat(huella).hasSize(64).isEqualTo(Archivo.revisar(archivo(texto.replace("\n", "\r\n"))));
-        assertThat(huella).isNotEqualTo(Archivo.revisar(archivo(texto.replace("F-2", "F-3"))));
+        var resumen = Archivo.revisar(archivo(texto));
+        String huella = resumen.huella();
+        assertThat(resumen).isEqualTo(new Archivo.Resumen(huella, 2, 150));
+        assertThat(huella).hasSize(64).isEqualTo(Archivo.revisar(archivo(texto.replace("\n", "\r\n"))).huella());
+        assertThat(huella).isNotEqualTo(Archivo.revisar(archivo(texto.replace("F-2", "F-3"))).huella());
     }
 
     @ParameterizedTest

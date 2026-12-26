@@ -1,6 +1,6 @@
 CREATE OR REPLACE PACKAGE cierre AS
   -- Abre el día y guarda los saldos iniciales. Si ya estaba abierto con el mismo archivo, no hace nada.
-  PROCEDURE abrir(p_fecha DATE, p_huella VARCHAR2);
+  PROCEDURE abrir(p_fecha DATE, p_huella VARCHAR2, p_pagos PLS_INTEGER, p_centavos NUMBER);
   -- Aplica los siguientes pagos pendientes, en el orden del archivo. Devuelve cuántos vio.
   FUNCTION aplicar_lote(p_fecha DATE, p_tamano PLS_INTEGER) RETURN PLS_INTEGER;
   -- Comprueba que no falte ni sobre un centavo y cierra el día.
@@ -15,7 +15,7 @@ CREATE OR REPLACE PACKAGE BODY cierre AS
     RAISE_APPLICATION_ERROR(p_numero, p_texto);
   END;
 
-  PROCEDURE abrir(p_fecha DATE, p_huella VARCHAR2) IS
+  PROCEDURE abrir(p_fecha DATE, p_huella VARCHAR2, p_pagos PLS_INTEGER, p_centavos NUMBER) IS
     v_huella cierres.huella%TYPE;
     v_otra   DATE;
   BEGIN
@@ -35,7 +35,7 @@ CREATE OR REPLACE PACKAGE BODY cierre AS
       negar(-20003, 'Ya se cerró un día posterior: ' || TO_CHAR(v_otra, 'YYYY-MM-DD') || '.');
     END IF;
 
-    INSERT INTO cierres (fecha, huella) VALUES (p_fecha, p_huella);
+    INSERT INTO cierres (fecha, huella, pagos, centavos) VALUES (p_fecha, p_huella, p_pagos, p_centavos);
     INSERT INTO saldos (fecha, cuenta, inicial) SELECT p_fecha, id, saldo FROM cuentas;
   END;
 
@@ -133,6 +133,13 @@ CREATE OR REPLACE PACKAGE BODY cierre AS
   PROCEDURE cuadrar(p_fecha DATE) IS
     v_cuantos NUMBER;
   BEGIN
+    SELECT COUNT(*) INTO v_cuantos FROM cierres c
+     WHERE fecha = p_fecha
+       AND (pagos, centavos) IN (SELECT COUNT(*), NVL(SUM(p.centavos), 0) FROM pagos p WHERE p.fecha = p_fecha);
+    IF v_cuantos = 0 THEN
+      negar(-20009, 'No cuadra: los pagos cargados no son los del archivo.');
+    END IF;
+
     SELECT COUNT(*) INTO v_cuantos FROM pagos WHERE fecha = p_fecha AND estado = 'PENDIENTE';
     IF v_cuantos > 0 THEN
       negar(-20010, 'No cuadra: quedan ' || v_cuantos || ' pagos pendientes.');

@@ -18,14 +18,16 @@ final class Archivo {
     private static final Pattern TOTAL = Pattern.compile("TOTAL,([0-9]{1,9}),([0-9]{1,18})");
     private static final int ERRORES_A_MOSTRAR = 10;
 
+    record Resumen(String huella, int pagos, long centavos) {}
+
     private Archivo() {}
 
     static boolean esTotal(String texto) {
         return texto.startsWith("TOTAL,");
     }
 
-    /** Lo lee completo antes de mover dinero. Si algo no se entiende o no suma, no se paga nada. Devuelve su huella. */
-    static String revisar(Path ruta) {
+    /** Lo lee completo antes de mover dinero. Si algo no se entiende o no suma, no se paga nada. */
+    static Resumen revisar(Path ruta) {
         List<String> errores = new ArrayList<>();
         MessageDigest huella = sha256();
         long suma = 0;
@@ -68,7 +70,7 @@ final class Archivo {
             throw new Negativa("El archivo no se puede pagar.\n  " + String.join("\n  ", errores.subList(0, Math.min(errores.size(), ERRORES_A_MOSTRAR)))
                     + (mas > 0 ? "\n  Y " + mas + " errores más." : ""));
         }
-        return HexFormat.of().formatHex(huella.digest());
+        return new Resumen(HexFormat.of().formatHex(huella.digest()), pagos, suma);
     }
 
     private static MessageDigest sha256() {

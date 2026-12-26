@@ -2,6 +2,7 @@ package corte;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.Set;
 import javax.sql.DataSource;
 
 /**
@@ -9,7 +10,8 @@ import javax.sql.DataSource;
  * si el proceso muere, Oracle nota que la conexión se perdió y lo suelta. Nadie tiene que limpiar nada.
  */
 final class Turno implements AutoCloseable {
-    private static final int OCUPADO = 30006; // ORA-30006: se acabó la espera por un renglón bloqueado.
+    // «Se acabó la espera por un renglón bloqueado». Según la versión, Oracle usa uno u otro.
+    private static final Set<Integer> OCUPADO = Set.of(54, 30006);
     private final Connection conexion;
 
     private Turno(Connection conexion) {
@@ -24,7 +26,7 @@ final class Turno implements AutoCloseable {
             return new Turno(c);
         } catch (SQLException e) {
             c.close();
-            if (e.getErrorCode() == OCUPADO) throw new Negativa("Ya hay otro cierre en marcha.");
+            if (OCUPADO.contains(e.getErrorCode())) throw new Negativa("Ya hay otro cierre en marcha.");
             throw e;
         }
     }
