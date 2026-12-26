@@ -280,6 +280,17 @@ class CierreIT {
         assertThat(contar("asientos")).isEqualTo(2 * contar("pagos WHERE estado = 'APLICADO'"));
         assertThat(contar("cuentas c WHERE saldo <> (SELECT inicial FROM saldos s WHERE s.cuenta = c.id) + (SELECT NVL(SUM(centavos), 0) FROM asientos a WHERE a.cuenta = c.id)")).isZero();
 
+        // Todas las formas en que Spring Batch puede quedar anotado si la conexión murió antes de tiempo.
+        for (String trabajo : List.of("STARTED", "UNKNOWN", "FAILED")) {
+            for (String paso : List.of("STARTED", "UNKNOWN")) {
+                db.update("UPDATE batch_job_execution SET status = ?, end_time = NULL WHERE job_execution_id = (SELECT MAX(job_execution_id) FROM batch_job_execution)", trabajo);
+                db.update("UPDATE batch_step_execution SET status = ?, end_time = NULL WHERE step_execution_id = (SELECT MAX(step_execution_id) FROM batch_step_execution)", paso);
+                s = correr(orden);
+                assertThat(s.texto()).as(trabajo + " " + paso).contains("Vuelve a correrlo", "disco lleno");
+                assertThat(contar("pagos WHERE estado <> 'PENDIENTE'")).isEqualTo(200);
+            }
+        }
+
         db.execute("DROP TRIGGER falla");
         assertThat(correr(orden).codigo()).isZero();
         assertThat(reportes()).isEqualTo(modelo.cerrar("2026-07-01", pagos));

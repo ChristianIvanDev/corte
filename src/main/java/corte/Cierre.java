@@ -71,7 +71,8 @@ class Cierre {
     /**
      * Un proceso que muere de golpe no alcanza a anotar que falló: queda «en marcha» para siempre y Spring Batch
      * no deja repetirlo. Como aquí ya tenemos el turno, sabemos que está muerto.
-     * Si la conexión se perdió justo al guardar, lo deja como «desconocido» y tampoco deja repetirlo. Pero no hay nada
+     * Si la conexión se perdió justo al guardar, lo deja como «desconocido», o deja
+     * un paso «en marcha» dentro de un trabajo fallido, y tampoco deja repetirlo. Pero no hay nada
      * que averiguar: lo que se guardó está en las tablas, y de ahí se sigue.
      */
     private void retomar(JobParameters parametros) {
@@ -79,7 +80,7 @@ class Cierre {
         JobExecution ultima = notas.getLastJobExecution(NOMBRE, parametros);
         if (ultima == null) return;
         for (StepExecution paso : ultima.getStepExecutions()) {
-            if (paso.getStatus() != BatchStatus.UNKNOWN) continue;
+            if (paso.getStatus() != BatchStatus.UNKNOWN && !paso.getStatus().isRunning()) continue;
             paso.setStatus(BatchStatus.FAILED);
             notas.update(paso);
         }

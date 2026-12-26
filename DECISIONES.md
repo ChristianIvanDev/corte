@@ -4,7 +4,7 @@
 
 **Hasta dónde va se lee de los pagos, no de Spring Batch.** Al principio la carga usaba la memoria del lector de Spring Batch. Pero si la conexión muere justo al guardar, nadie sabe si el lote entró, y esa memoria puede contradecir a la tabla. Ahora sigue desde el último renglón guardado.
 
-**Se corrige el estado «desconocido» de Spring Batch.** En ese mismo caso, el marco se niega a repetir el trabajo hasta que alguien lo revise a mano. Es una precaución correcta si no se sabe qué pasó; aquí sí se sabe, porque los pagos lo dicen. La prueba que tira las conexiones encontró este problema.
+**Se corrige el estado «desconocido» de Spring Batch.** En ese mismo caso, Spring Batch se niega a repetir el trabajo hasta que alguien lo revise a mano. Es una precaución correcta si no se sabe qué pasó; aquí sí se sabe, porque los pagos lo dicen. La prueba que tira las conexiones encontró este problema.
 
 **Un renglón bloqueado y no una columna «en proceso».** Una columna se queda encendida si el proceso muere y alguien tiene que limpiarla. Un bloqueo dura lo que dura la conexión.
 
