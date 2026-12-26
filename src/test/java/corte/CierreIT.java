@@ -1,6 +1,7 @@
 package corte;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -263,6 +264,56 @@ class CierreIT {
         assertThat(correr(orden).codigo()).isZero();
         assertThat(reportes()).isEqualTo(modelo.cerrar("2026-06-01", pagos));
         revisarBase(modelo);
+    }
+
+    /** Oracle rechaza un asiento a medio lote: no debe quedar nada de ese lote, y sí todo lo anterior. */
+    @Test
+    void unaFallaAMedioLoteNoDejaNadaAMedias() throws Exception {
+        Modelo modelo = sembrar(100);
+        var pagos = Ejemplo.pagos(500, 100, 1);
+        String[] orden = cerrar("2026-07-01", archivo("pagos.csv", pagos), 100);
+        assertThat(correr("cerrar", "--fecha=2026-07-01", "--archivo=no-esta.csv").codigo()).isEqualTo(2);
+        db.execute("CREATE OR REPLACE TRIGGER falla BEFORE INSERT ON asientos FOR EACH ROW WHEN (new.renglon BETWEEN 240 AND 260) BEGIN RAISE_APPLICATION_ERROR(-20500, 'disco lleno'); END;");
+        Salida s = correr(orden);
+        assertThat(s.codigo()).as(s.texto()).isEqualTo(1);
+        assertThat(contar("pagos WHERE estado <> 'PENDIENTE'")).isEqualTo(200);
+        assertThat(contar("asientos")).isEqualTo(2 * contar("pagos WHERE estado = 'APLICADO'"));
+        assertThat(contar("cuentas c WHERE saldo <> (SELECT inicial FROM saldos s WHERE s.cuenta = c.id) + (SELECT NVL(SUM(centavos), 0) FROM asientos a WHERE a.cuenta = c.id)")).isZero();
+
+        db.execute("DROP TRIGGER falla");
+        assertThat(correr(orden).codigo()).isZero();
+        assertThat(reportes()).isEqualTo(modelo.cerrar("2026-07-01", pagos));
+        revisarBase(modelo);
+    }
+
+    /** Descompone a mano un día bueno, de una forma a la vez, y pide cuadrarlo. */
+    @Test
+    void cuadrarEncuentraCadaDescuadre() throws Exception {
+        sembrar(100);
+        assertThat(correr(cerrar("2026-08-01", archivo("pagos.csv", Ejemplo.pagos(500, 100, 1)), 100)).codigo()).isZero();
+        db.update("UPDATE cierres SET estado = 'ABIERTO'");
+        String uno = "(SELECT MIN(renglon) FROM pagos WHERE estado = 'APLICADO')", malo = "(SELECT MIN(renglon) FROM pagos WHERE motivo = 'SIN_FONDOS')";
+        var danos = Map.of(
+                "DELETE FROM pagos WHERE renglon = " + malo, 20009,
+                "UPDATE pagos SET centavos = centavos + 1 WHERE renglon = " + malo, 20009,
+                "UPDATE pagos SET estado = 'PENDIENTE', motivo = NULL WHERE renglon = " + malo, 20010,
+                "DELETE FROM asientos WHERE renglon = " + uno, 20011,
+                "DELETE FROM asientos WHERE centavos < 0 AND renglon = " + uno, 20011,
+                "UPDATE asientos SET centavos = centavos * 2 WHERE renglon = " + uno, 20011,
+                "INSERT INTO asientos SELECT fecha, renglon, origen, 5 FROM pagos WHERE renglon = " + malo, 20011,
+                "INSERT INTO asientos SELECT p.fecha, p.renglon, c.id, 5 FROM pagos p JOIN cuentas c ON c.id = (SELECT MIN(id) FROM cuentas WHERE id NOT IN (p.origen, p.destino)) WHERE renglon = " + malo, 20011,
+                "UPDATE cuentas SET saldo = saldo + 1 WHERE id = 7", 20012);
+        try (var c = db.getDataSource().getConnection(); var s = c.createStatement()) {
+            c.setAutoCommit(false);
+            for (var dano : danos.entrySet()) {
+                assertThat(s.executeUpdate(dano.getKey())).as(dano.getKey()).isPositive();
+                assertThatThrownBy(() -> s.execute("CALL cierre.cuadrar(DATE '2026-08-01')")).as(dano.getKey())
+                        .isInstanceOfSatisfying(java.sql.SQLException.class, e -> assertThat(e.getErrorCode()).isEqualTo(dano.getValue()));
+                c.rollback();
+            }
+            s.execute("CALL cierre.cuadrar(DATE '2026-08-01')");
+            assertThatThrownBy(() -> s.execute("DECLARE n PLS_INTEGER; BEGIN n := cierre.aplicar_lote(DATE '2026-08-01', 10); END;")).hasMessageContaining("ya está cerrado");
+        }
     }
 
     @Test

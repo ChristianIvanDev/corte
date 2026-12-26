@@ -3,16 +3,17 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      solo:
-        description: Prueba con Oracle que se quiere correr sola
-        default: ''
 permissions:
   contents: read
 jobs:
   cierre:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Los cortes al azar tardan más que todo lo demás junto: van aparte.
+        pruebas: ['CierreIT#lePuedenQuitar*', 'CierreIT#!lePuedenQuitar*']
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -20,9 +21,9 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      - run: mvn -B -ntp verify "-Dit.test=$SOLO"
+      - run: mvn -B -ntp verify "-Dit.test=$PRUEBAS"
         env:
-          SOLO: ${{ inputs.solo || 'CierreIT' }}
+          PRUEBAS: ${{ matrix.pruebas }}
 
   pagina:
     runs-on: ubuntu-latest
