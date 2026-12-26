@@ -20,7 +20,7 @@ await Promise.all([['claro', 'light', 1280, 900], ['apagado', 'dark', 390, 844],
     await boton.click();
     await p.waitForTimeout(1500);
   }
-  await p.evaluate((og) => { scrollTo(0, og ? 0 : 0); document.activeElement.blur(); }, nombre === 'og');
+  await p.evaluate(() => { scrollTo(0, 0); document.activeElement.blur(); });
   await p.screenshot({ path: nombre === 'og' ? 'og.png' : `../docs/${nombre}.png`, fullPage: nombre !== 'og' });
 }));
 await n.close();
