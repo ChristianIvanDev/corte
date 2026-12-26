@@ -38,8 +38,9 @@ public class Corte implements ApplicationRunner, ExitCodeGenerator {
                 case "cerrar" -> {
                     LocalDate fecha = LocalDate.parse(opcion(args, "fecha", null));
                     long antes = System.nanoTime();
-                    cierre.correr(fecha, Path.of(opcion(args, "archivo", null)), Path.of(opcion(args, "salida", "salida")), entero(args, "lote", 1000, 10_000));
-                    System.out.printf("Cerrado y cuadrado: %s, en %.1f segundos.%n", fecha, (System.nanoTime() - antes) / 1e9);
+                    boolean nuevo = cierre.correr(fecha, Path.of(opcion(args, "archivo", null)), Path.of(opcion(args, "salida", "salida")), entero(args, "lote", 1000, 10_000));
+                    if (nuevo) System.out.printf("Cerrado y cuadrado: %s, en %.1f segundos.%n", fecha, (System.nanoTime() - antes) / 1e9);
+                    else System.out.println("Ya estaba cerrado: " + fecha + ".");
                 }
                 case "ejemplo" -> {
                     int cuentas = entero(args, "cuentas", 5000, 1_000_000);

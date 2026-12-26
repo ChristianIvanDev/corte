@@ -53,8 +53,8 @@ class Cierre {
         this.db.setFetchSize(1000);
     }
 
-    /** Hace el cierre completo o sigue donde se quedó. */
-    void correr(LocalDate fecha, Path archivo, Path salida, int lote) throws Exception {
+    /** Hace el cierre completo o sigue donde se quedó. Devuelve `false` si ya estaba hecho con este mismo archivo. */
+    boolean correr(LocalDate fecha, Path archivo, Path salida, int lote) throws Exception {
         try (var turno = Turno.tomar(datos, ESPERA_TURNO)) {
             var parametros = new JobParametersBuilder().addString("fecha", fecha.toString()).toJobParameters();
             retomar(parametros);
@@ -62,9 +62,13 @@ class Cierre {
             try {
                 vuelta = operador.start(trabajo(fecha, archivo, salida, lote), parametros);
             } catch (JobInstanceAlreadyCompleteException e) {
-                throw new Negativa("El " + fecha + " ya está cerrado.");
+                // El corte pudo llegar justo después de cerrar. Repetir la orden no es un error; pedirlo con otro archivo sí.
+                String huella = db.queryForObject("SELECT huella FROM cierres WHERE fecha = ?", String.class, Date.valueOf(fecha));
+                if (Archivo.revisar(archivo).huella().equals(huella)) return false;
+                throw new Negativa("El " + fecha + " ya se cerró con otro archivo.");
             }
             if (vuelta.getStatus() != BatchStatus.COMPLETED) throw causa(vuelta);
+            return true;
         }
     }
 

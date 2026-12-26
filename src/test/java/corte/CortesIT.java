@@ -30,8 +30,10 @@ class CortesIT extends ConOracle {
             Process p = lanzar(bitacora, orden);
             // Espera a que avance algo y lo mata un instante después.
             while (p.isAlive() && contar("pagos") == cargadosAntes && contar("pagos WHERE estado <> 'PENDIENTE'") == aplicadosAntes) Thread.sleep(5);
-            if (!p.waitFor(azar.nextInt(400), TimeUnit.MILLISECONDS)) p.destroyForcibly();
+            boolean solo = p.waitFor(azar.nextInt(400), TimeUnit.MILLISECONDS);
+            if (!solo) p.destroyForcibly();
             int codigo = p.waitFor();
+            if (solo) assertThat(codigo).as(Files.readString(bitacora)).isZero();
             if (codigo == 0) break;
             assertThat(Files.readString(bitacora)).doesNotContain("Exception", "No cuadra");
             cortes++;
@@ -77,7 +79,7 @@ class CortesIT extends ConOracle {
         }
         assertThat(cortes).isPositive();
         Salida s = correr(orden);
-        assertThat(s.codigo()).as(s.texto()).isIn(0, 2);
+        assertThat(s.codigo()).as(s.texto()).isZero();
         assertThat(reportes()).isEqualTo(esperado);
         revisarBase(modelo);
     }

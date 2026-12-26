@@ -66,7 +66,8 @@ class CierreIT extends ConOracle {
         }
         var esperado = modelo.cerrar("2026-04-01", pagos);
         Process a = lanzar(carpeta.resolve("a.txt"), orden), b = lanzar(carpeta.resolve("b.txt"), orden);
-        assertThat(List.of(a.waitFor(), b.waitFor())).containsExactlyInAnyOrder(0, 2);
+        assertThat(List.of(a.waitFor(), b.waitFor())).containsExactly(0, 0);
+        assertThat(Files.readString(carpeta.resolve("a.txt")) + Files.readString(carpeta.resolve("b.txt"))).containsOnlyOnce("Cerrado y cuadrado").containsOnlyOnce("Ya estaba cerrado");
         assertThat(reportes()).isEqualTo(esperado);
         revisarBase(modelo);
     }
@@ -90,8 +91,11 @@ class CierreIT extends ConOracle {
         assertThat(correr(cerrar("2026-05-02", bueno, 10)).codigo()).isZero();
         assertThat(reportes()).isEqualTo(modelo.cerrar("2026-05-02", pagos));
         s = correr(cerrar("2026-05-02", bueno, 10));
+        assertThat(s.codigo()).as(s.texto()).isZero();
+        assertThat(s.texto()).contains("Ya estaba cerrado");
+        s = correr(cerrar("2026-05-02", otro, 10));
         assertThat(s.codigo()).as(s.texto()).isEqualTo(2);
-        assertThat(s.texto()).contains("ya está cerrado");
+        assertThat(s.texto()).contains("ya se cerró con otro archivo");
         s = correr(cerrar("2026-05-01", otro, 10));
         assertThat(s.codigo()).as(s.texto()).isEqualTo(2);
         assertThat(s.texto()).contains("Ya se cerró un día posterior: 2026-05-02");

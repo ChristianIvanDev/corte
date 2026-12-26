@@ -42,7 +42,7 @@ java -jar target/corte.jar ejemplo --archivo=pagos.csv                        # 
 java -jar target/corte.jar cerrar --fecha=2026-12-24 --archivo=pagos.csv      # ciérralo con Ctrl+C y repite la orden
 ```
 
-Termina con `0` si cerró, `1` si se interrumpió y basta con repetir la orden, y `2` si una persona debe revisar.
+Termina con `0` si cerró o ya estaba cerrado con ese archivo, `1` si se interrumpió y basta con repetir la orden, y `2` si una persona debe revisar.
 
 El archivo lleva montos en centavos y termina con el total, para notar si llegó incompleto:
 
@@ -67,7 +67,7 @@ TOTAL,2,203000
 
 - Es un proyecto de demostración: no se conecta con ningún banco ni usa un formato bancario real.
 - Si se apaga el servidor completo, Oracle puede tardar en notar que la conexión murió. Mientras tanto responde «ya hay otro cierre en marcha».
-- Los pagos se aplican uno tras otro porque el orden importa: repartirlos entre varios procesos cambiaría cuáles tienen fondos.
+- En los equipos de GitHub, 100,000 pagos entre 5,000 cuentas tardaron 16 segundos, en una sola medición. Los pagos se aplican uno tras otro porque el orden importa: repartirlos entre varios procesos cambiaría cuáles tienen fondos.
 
 Por qué está hecho así: [DECISIONES.md](DECISIONES.md).
 
