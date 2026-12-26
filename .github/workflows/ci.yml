@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Los cortes al azar tardan más que todo lo demás junto: van aparte.
-        pruebas: ['CierreIT#lePuedenQuitar*', 'CierreIT#!lePuedenQuitar*']
+        # Los cortes al azar tardan más que las demás pruebas: van aparte.
+        pruebas: [CortesIT, CierreIT]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
