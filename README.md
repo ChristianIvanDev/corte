@@ -70,3 +70,9 @@ TOTAL,2,203000
 - Los pagos se aplican uno tras otro porque el orden importa: repartirlos entre varios procesos cambiaría cuáles tienen fondos.
 
 Por qué está hecho así: [DECISIONES.md](DECISIONES.md).
+
+## Licencia
+
+MIT. Las tablas de `V1__spring_batch.sql` vienen de Spring Batch (Apache-2.0). El conector y Oracle Database Free se descargan aparte y tienen las condiciones gratuitas de Oracle. Las tipografías de la página, Besley e Instrument Sans, usan la OFL.
+
+El programa se ofrece sin garantía. No lo uses para mover dinero real sin una revisión propia: quien lo usa responde por el resultado.

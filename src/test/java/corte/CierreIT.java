@@ -29,6 +29,27 @@ class CierreIT extends ConOracle {
         revisarBase(modelo);
     }
 
+    /** El saldo exacto alcanza, un centavo más no, y el dinero que entra sirve para el pago siguiente del mismo lote. */
+    @Test
+    void elSaldoAlcanzaHastaElUltimoCentavo() throws Exception {
+        Modelo modelo = sembrar(50);
+        var libres = Ejemplo.cuentas(50, 1).stream().filter(c -> !c.bloqueada() && c.saldo() > 0).toList();
+        var a = libres.get(0);
+        var b = libres.get(1);
+        long todo = a.saldo() + b.saldo();
+        var pagos = List.of(
+                new Pago(2, "EXACTO", a.id(), b.id(), a.saldo()),
+                new Pago(3, "VACIA", a.id(), b.id(), 1),
+                new Pago(4, "DE-MAS", b.id(), a.id(), todo + 1),
+                new Pago(5, "REGRESA", b.id(), a.id(), todo));
+        Salida s = correr(cerrar("2026-09-01", archivo("pagos.csv", pagos), 10));
+        assertThat(s.codigo()).as(s.texto()).isZero();
+        assertThat(db.queryForList("SELECT estado FROM pagos ORDER BY renglon", String.class)).containsExactly("APLICADO", "RECHAZADO", "RECHAZADO", "APLICADO");
+        assertThat(db.queryForObject("SELECT saldo FROM cuentas WHERE id = ?", Long.class, a.id())).isEqualTo(todo);
+        assertThat(reportes()).isEqualTo(modelo.cerrar("2026-09-01", pagos));
+        revisarBase(modelo);
+    }
+
     @Test
     void soloUnoALaVez() throws Exception {
         Modelo modelo = sembrar(100);
